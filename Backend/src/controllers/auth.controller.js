@@ -1,0 +1,135 @@
+
+const { validationResult } = require("express-validator");
+const { generateToken } = require("../lib/utils.js") ;
+const { sendWelcomeEmail } = require('../emails/email_Handlers.js') ;
+const bcrypt = require("bcrypt");
+const User = require("../models/User_model.js");
+
+
+const signup = async (req, res) => {
+    try {
+    const errors = validationResult(req);
+    
+    if (!errors.isEmpty()) {
+        return res.status(400).json({
+            status: "error",
+            errors: errors.array(),
+        });
+    }
+
+    const { username, email, password } = req.body;
+
+    const saltRounds = 10;
+    const hashedPassword = await bcrypt.hash(password, saltRounds);
+
+    // Check if user already exists
+    const existingUser = await User.findOne({ email });
+    if (existingUser) {
+        return res.status(400).json({
+            status: "error",
+            message: "User already exists",
+        });
+    }
+
+    // Create new user
+    const user = new User({ username, email, password: hashedPassword });
+    generateToken(user._id, res) ;
+    await user.save();
+
+
+    res.status(201).json({
+        status: "success",
+        data: {
+            username,
+            email
+        }
+    });
+    try {
+        const welcomeurl = `${process.env.FRONTEND_URL}/welcome` ;
+        await sendWelcomeEmail(email, username, welcomeurl) ;
+    } catch (emailError) {
+        console.error("Error sending welcome email:", emailError);
+    }
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({
+            status: "error",
+            message: "Server error",
+        });
+    }
+};
+
+
+const login = async (req, res) => {
+    try {
+    const errors = validationResult(req);
+    
+    if (!errors.isEmpty()) {
+        return res.status(400).json({
+            status: "failed",
+            errors: errors.array(),
+        });
+    }
+
+    const {  email, password } = req.body;
+    // Check if user exists
+    const user = await User.findOne({ email });
+    if (!user) {
+        return res.status(400).json({
+            status: "failed",
+            message: "Invalid email"
+        });
+    }
+    // Check if password is correct
+    const isMatch = await bcrypt.compare(password, user.password);
+    if (!isMatch) {
+        return res.status(400).json({
+            status: "failed",
+            message: "Wrong password"
+        });
+    }
+
+    // Generate token
+    generateToken(user._id, res);
+
+    res.status(201).json({
+        status: "success",
+        data: {
+            email,
+            password
+        }
+    });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({
+            status: "error",
+            message: "Server error",
+        });
+    }
+}
+
+const logout = async (req, res) => {
+    try {
+        res.clearCookie("jwt", {
+            httpOnly: true,
+            sameSite: "strict",
+            secure: process.env.NODE_ENV === "development" ? false : true, 
+        });
+        res.status(200).json({
+            status: "success",
+            message: "Logged out successfully"
+        });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({
+            status: "error",
+            message: "Server error"
+        });
+    }
+}
+        
+module.exports = {
+    signup,
+    login,
+    logout
+};
