@@ -8,10 +8,6 @@ const router = express.Router();
 const upload = multer({ storage: multer.memoryStorage() });
 
 router.use(arjectMiddleware);
-//test route for arject
-router.get('/test-arject', (req, res) => {
-    res.json({ message: "Request passed through Arcjet middleware successfully" });
-});
 
 router.post(
     "/signup",
@@ -43,7 +39,6 @@ router.patch(
     upload.single('avatar'),
     update_avatar
 );
-
 
 
 module.exports = router;

@@ -21,7 +21,7 @@ const aj = arcjet({
     // Create a token bucket rate limit. Other algorithms are supported.
     slidingWindow({
       mode: "LIVE",
-      max: 5, // Allow 5 requests per interval
+      max: 20, // Allow 20 requests per interval
       interval: "10s", // Refill tokens every 10 seconds
       window: "10s", // Track requests in 10 second windows
     }),
