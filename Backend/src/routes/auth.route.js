@@ -1,6 +1,6 @@
 const express = require('express');
 const multer = require('multer');
-const { signup, login, logout , update_profile,update_avatar } = require('../controllers/auth.controller.js');
+const { signup, login, logout, update_profile, update_avatar, authenticate_check } = require('../controllers/auth.controller.js');
 const { protectRoute } = require('../middleware/protect_route.js');
 const { signupValidators, loginValidators, updateProfileValidators } = require('../validators/auth_validators.js');
 const { arjectMiddleware } = require('../middleware/arject_middleware.js');
@@ -9,8 +9,15 @@ const upload = multer({ storage: multer.memoryStorage() });
 
 router.use(arjectMiddleware);
 
+router.get(
+    '/check-auth',
+    protectRoute,
+    authenticate_check
+);
+
 router.post(
     "/signup",
+    upload.single('avatar'),
     signupValidators,
     signup
 );
@@ -33,12 +40,14 @@ router.patch(
     updateProfileValidators, 
     update_profile
 );
+
 router.patch(
     '/update-avatar', 
     protectRoute, 
     upload.single('avatar'),
     update_avatar
 );
+
 
 
 module.exports = router;

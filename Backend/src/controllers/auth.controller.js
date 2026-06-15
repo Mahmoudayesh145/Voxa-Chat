@@ -14,12 +14,13 @@ const signup = async (req, res) => {
     
     if (!errors.isEmpty()) {
         return res.status(400).json({
-            status: "error",
+            status: "failed",
             errors: errors.array(),
         });
     }
 
-    const { username, email, password } = req.body;
+    const { username, email, password, uploadAvatar } = req.body;
+    const shouldUploadAvatar = uploadAvatar === true || uploadAvatar === "true";
 
     const saltRounds = 10;
     const hashedPassword = await bcrypt.hash(password, saltRounds);
@@ -28,13 +29,33 @@ const signup = async (req, res) => {
     const existingUser = await User.findOne({ email });
     if (existingUser) {
         return res.status(400).json({
-            status: "error",
+            status: "failed",
             message: "User already exists",
         });
     }
 
+    let uploadResult = null;
+    if (shouldUploadAvatar) {
+        if (!req.file) {
+            return res.status(400).json({
+                status: "failed",
+                message: "Avatar file is required when uploadAvatar is true"
+            });
+        }
+
+        try {
+            uploadResult = await uploadFromBuffer(req.file.buffer);
+        } catch (error) {
+            console.error("Error uploading avatar:", error);
+            return res.status(500).json({
+                status: "failed",
+                message: "Error uploading avatar"
+            });
+        }
+    }
+
     // Create new user
-    const user = new User({ username, email, password: hashedPassword });
+    const user = new User({ username, email, password: hashedPassword ,avatar: uploadResult?.secure_url || process.env.DEFAULT_AVATAR_URL });
     generateToken(user._id, res) ;
     await user.save();
 
@@ -47,7 +68,7 @@ const signup = async (req, res) => {
         }
     });
     try {
-        const welcomeurl = `${process.env.FRONTEND_URL}/welcome` ;
+        const welcomeurl = `${process.env.CLIENT_URL}/welcome` ;
         await sendWelcomeEmail(email, username, welcomeurl) ;
     } catch (emailError) {
         console.error("Error sending welcome email:", emailError);
@@ -119,6 +140,48 @@ const logout = async (req, res) => {
         res.status(200).json({
             status: "success",
             message: "Logged out successfully"
+        });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({
+            status: "error",
+            message: "Server error"
+        });
+    }
+}
+
+const upload_avatar = async (req, res) => {
+try {
+        const user = await User.findById(req.user._id) ;
+        if (!user) {
+            return res.status(404).json({
+                status: "failed",
+                message: "User not found"
+            });
+        }
+
+        const avatarFromFile = req.file
+            ? `data:${req.file.mimetype};base64,${req.file.buffer.toString('base64')}`
+            : null;
+        const avatar = avatarFromFile || req.body.avatar;
+
+        if (!avatar) {
+            return res.status(400).json({
+                status: "failed",
+                message: "Avatar file or avatar URL is required"
+            });
+        }
+        const uploadResult = req.file
+        ? await uploadFromBuffer(req.file.buffer)
+        : await cloudinary.uploader.upload(req.body.avatar);
+        user.avatar = uploadResult.secure_url ;
+        await user.save();
+
+        res.status(200).json({
+            status: "success",
+            data: {
+                avatar: user.avatar
+            }
         });
     } catch (error) {
         console.error(error);
@@ -225,10 +288,41 @@ const update_avatar = async (req, res) => {
     }
 }
 
+const authenticate_check = async (req, res) => {
+    try {
+        const user = await User.findById(req.user._id) ;
+        if (!user) {
+            return res.status(404).json({
+                status: "failed",
+                message: "User not found"
+            });
+        }
+        res.status(200).json({
+            status: "success",
+            data: {
+                user: {
+                    _id: user._id,
+                    username: user.username,
+                    email: user.email,
+                    avatar: user.avatar
+                }
+            }
+        });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({
+            status: "error",
+            message: "Server error"
+        });
+    }
+}
+
 module.exports = {
     signup,
     login,
     logout,
+    upload_avatar,
     update_profile,
-    update_avatar
+    update_avatar,
+    authenticate_check
 };

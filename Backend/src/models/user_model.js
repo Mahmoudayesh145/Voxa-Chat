@@ -16,7 +16,7 @@ const userSchema = new mongoose.Schema({
     },
     avatar: {
         type: String,
-        default: "https://www.gravatar.com/avatar/00000000000000000000000000000000?d=mp&f=y"
+        default: process.env.DEFAULT_AVATAR_URL
     }
 }, { timestamps: true }) ;
 

@@ -16,7 +16,7 @@ const getallcontacts = async (req, res) => {
         res.status(200).json({ status: "success", data: filteredusers });
     } catch (error) {
         console.error(error);
-        res.status(500).json({ status: "failed", message: "Internal server error" });
+        res.status(500).json({ status: "error", message: "Internal server error" });
     }
 };
 
@@ -50,7 +50,7 @@ const getmessagebyuserid = async (req, res) => {
         res.status(200).json({ status: "success", data: messages });
     } catch (error) {
         console.error(error);
-        res.status(500).json({ status: "failed", message: "Internal server error" });
+        res.status(500).json({ status: "error", message: "Internal server error" });
     }
 };
 
@@ -89,7 +89,7 @@ const sendmessage = async (req, res) => {
                 );
             } catch (error) {
                 console.error(error);
-                return res.status(500).json({ status: "failed", message: "Failed to upload attachment" });
+                return res.status(500).json({ status: "error", message: "Failed to upload attachment" });
             }
         }
             const newMessage = new Message({
@@ -107,7 +107,7 @@ const sendmessage = async (req, res) => {
 
     } catch (error) {
         console.error(error);
-        res.status(500).json({ status: "failed", message: "Internal server error" });
+        res.status(500).json({ status: "error", message: "Internal server error" });
     }
 };
 
@@ -147,7 +147,7 @@ const getownchats = async (req, res) => {
         res.status(200).json({ status: "success", data: chats });
     } catch (error) {
         console.error(error);
-        res.status(500).json({ status: "failed", message: "Internal server error" });
+        res.status(500).json({ status: "error", message: "Internal server error" });
     }
 };
 
