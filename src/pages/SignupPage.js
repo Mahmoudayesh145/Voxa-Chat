@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import useAuthStore from "../stores/useAuthStore";
 import { motion, AnimatePresence } from "framer-motion";
 import { User, Mail, Lock, Camera, CheckCircle2, ImagePlus, Loader2 } from "lucide-react";
+import AnimatedSignupCover from "../components/AnimatedSignupCover";
 
 export default function SignupPage() {
   const [formData, setFormData] = useState({
@@ -84,17 +85,17 @@ export default function SignupPage() {
   };
 
   return (
-    <div className="flex flex-col items-center justify-center w-full max-w-md mx-auto z-10 pt-8 pb-12 relative">
+    <div className="flex items-center justify-center w-full max-w-5xl mx-auto z-10 pt-8 pb-12 relative px-4">
       
       {/* Dynamic Background Light Blur Flare */}
-      <div className="absolute -z-10 w-72 h-72 bg-gradient-to-tr from-cyan-500/10 to-purple-500/10 rounded-full blur-3xl opacity-70 animate-pulse pointer-events-none" />
+      <div className="absolute -z-10 w-[500px] h-[500px] bg-gradient-to-tr from-cyan-500/10 to-purple-500/10 rounded-full blur-[80px] opacity-70 animate-pulse pointer-events-none" />
 
-      {/* Main Animated Structural Card */}
+      {/* Main Animated Structural Card - Two Columns */}
       <motion.div
         initial={{ opacity: 0, y: 40, scale: 0.95 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ type: "spring", stiffness: 100, damping: 16 }}
-        className="w-full bg-slate-900/70 backdrop-blur-3xl border border-slate-700/40 p-8 rounded-3xl shadow-[0_20px_50px_rgba(0,0,0,0.4)] relative overflow-hidden group"
+        className="w-full bg-slate-900/70 backdrop-blur-3xl border border-slate-700/40 p-0 rounded-3xl shadow-[0_20px_50px_rgba(0,0,0,0.4)] relative overflow-hidden group flex flex-col md:flex-row items-stretch min-h-[600px]"
       >
       {/* Hyper-Catchy Ambient Aurora Top Glow */}
       <div className="absolute top-0 left-0 w-full flex justify-center pointer-events-none">
@@ -122,7 +123,8 @@ export default function SignupPage() {
         </motion.div>
       </div>
 
-        {/* Header Branding Panel */}
+        {/* LEFT COLUMN: FORM */}
+        <div className="w-full md:w-1/2 flex flex-col items-center justify-center relative p-8 md:pr-12 py-10 z-10">
         <div className="text-center mb-8">
           {/* SMOOTH FLOATING ICON: Looping up/down translation sequence */}
           <motion.div 
@@ -368,6 +370,16 @@ export default function SignupPage() {
             <span className="absolute bottom-0 left-0 w-0 h-[1px] bg-cyan-400 group-hover/link:w-full transition-all duration-300" />
           </Link>
         </motion.div>
+        </div>
+
+        {/* THIN WHITE COLUMN SEPARATOR (Hidden on small screens) */}
+        <div className="hidden md:block w-[1px] h-full bg-white/20 absolute left-1/2 top-0 shadow-[0_0_12px_rgba(255,255,255,0.3)] z-20"></div>
+
+        {/* RIGHT COLUMN: FULL COVER ANIMATION (Hidden on small screens) */}
+        <div className="hidden md:block w-full md:w-1/2 relative overflow-hidden">
+          <AnimatedSignupCover />
+        </div>
+
       </motion.div>
     </div>
   );

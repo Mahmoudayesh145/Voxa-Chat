@@ -5,6 +5,7 @@ const useAuthStore = create((set) => ({
     User: null,
     isCheckingAuth: true,
     isSigningUp: false,
+    isLoggingIn: false,
     isUploadingAvatar: false,
     globalError: null,
     globalSuccess: null,
@@ -24,6 +25,27 @@ const useAuthStore = create((set) => ({
             set({ User: null });
         } finally {
                 set({ isCheckingAuth: false });
+        }
+    },
+
+    login: async (formData) => {
+        set({ isLoggingIn: true, globalError: null });
+        try {
+            const res = await axios.post("/auth/login", formData);
+            if (res.data.status !== "success") {
+                throw new Error("Login failed");
+            }
+            console.log("User logged in successfully");
+            set({ User: res.data.data, globalSuccess: "Logged in successfully! Welcome back!" });
+        } catch (err) {
+            console.error("Error logging in:", err);
+            let errMsg = err.response?.data?.message || err.message || "An unexpected error occurred.";
+            if (err.response?.data?.errors && Array.isArray(err.response.data.errors)) {
+                errMsg = err.response.data.errors[0].msg;
+            }
+            set({ globalError: errMsg });
+        } finally {
+            set({ isLoggingIn: false });
         }
     },
 
