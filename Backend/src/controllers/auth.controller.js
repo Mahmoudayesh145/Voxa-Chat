@@ -200,7 +200,7 @@ const update_profile = async (req, res) => {
             errors: error.array()
         }) ;
     }
-    const { username, password , email} = req.body ;
+    const { username, password, oldPassword, email} = req.body ;
     try {
         const user = await User.findById(req.user._id) ;
         if (!user) {
@@ -210,7 +210,7 @@ const update_profile = async (req, res) => {
             });
         }
         if(username !== undefined)
-        user.username = username;
+            user.username = username;
         if(email !== undefined)
         {
             const existingUser = await User.findOne({ email });
@@ -222,8 +222,23 @@ const update_profile = async (req, res) => {
             }    
             user.email = email;
         }
-        if(password !== undefined)
+        if(password !== undefined && password !== "")
         {
+            // Verify old password
+            if (!oldPassword) {
+                return res.status(400).json({
+                    status: "failed",
+                    message: "Current password is required to set a new password."
+                });
+            }
+            const isMatch = await bcrypt.compare(oldPassword, user.password);
+            if (!isMatch) {
+                return res.status(400).json({
+                    status: "failed",
+                    message: "Incorrect current password."
+                });
+            }
+
             const saltRounds = 10;
             user.password = await bcrypt.hash(password, saltRounds);
         }
@@ -233,8 +248,7 @@ const update_profile = async (req, res) => {
             status: "success",
             data: {
                 username: user.username,
-                email: user.email,
-                password: user.password
+                email: user.email
             }
         });
     } catch (error) {
@@ -317,6 +331,60 @@ const authenticate_check = async (req, res) => {
     }
 }
 
+const get_user_info = async (req, res) => {
+    try {
+        const user = await User.findById(req.user._id) ;
+        if (!user) {
+            return res.status(404).json({
+                status: "failed",
+                message: "User not found"
+            });
+        }
+        res.status(200).json({
+            status: "success",
+            data: {
+                _id: user._id,
+                username: user.username,
+                email: user.email,
+                avatar: user.avatar
+            }
+        });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({
+            status: "error",
+            message: "Server error"
+        });
+    }
+}
+
+const get_user_info_by_id = async (req, res) => {
+    try {
+        const user = await User.findById(req.params.id) ;
+        if (!user) {
+            return res.status(404).json({
+                status: "failed",
+                message: "User not found"
+            });
+        }
+        res.status(200).json({
+            status: "success",
+            data: {
+                _id: user._id,
+                username: user.username,
+                email: user.email,
+                avatar: user.avatar
+            }
+        });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({
+            status: "error",
+            message: "Server error"
+        });
+    }
+}
+
 module.exports = {
     signup,
     login,
@@ -324,5 +392,7 @@ module.exports = {
     upload_avatar,
     update_profile,
     update_avatar,
-    authenticate_check
+    authenticate_check,
+    get_user_info,
+    get_user_info_by_id
 };
