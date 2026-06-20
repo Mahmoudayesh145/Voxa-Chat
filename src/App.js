@@ -4,19 +4,19 @@ import ChatPage from './pages/ChatPage';
 import SignupPage from './pages/SignupPage';
 import LoginPage from './pages/LoginPage';
 import WelcomePage from './pages/WelcomePage';
+import AdminPage from './pages/AdminPage';
 import useAuthStore from './stores/useAuthStore';
 import ChatBackground from './components/ChatBackground';
 import PageLoader from './components/PageLoader';
 import ErrorModal from './components/ErrorModal';
 import SuccessToast from './components/SuccessToast';
 
-import AdminPage from './pages/AdminPage';
-
 function App() {
   const {User , isCheckingAuth, checkAuth} = useAuthStore();
   useEffect(() => {
     checkAuth();
-    console.log("User:", User);
+    return () => {      // Cleanup if needed when component unmounts
+    };
   }, [checkAuth]);
 
   if (isCheckingAuth) {
@@ -36,9 +36,9 @@ function App() {
         <Route path="/" element={User ? <ChatPage /> :  <WelcomePage />  } />
         <Route path="/welcome" element={!User ? <WelcomePage /> : <Navigate to={"/"} /> } />
         <Route path="/chat" element={<Navigate to="/" />} />
+        <Route path="/admin" element={<AdminPage />} />
         <Route path="/login" element={!User ? <LoginPage /> : <Navigate to={"/"} /> } />
         <Route path="/signup" element={!User ? <SignupPage /> : <Navigate to={"/"} /> } />
-        <Route path="/admin" element={<AdminPage />} />
       </Routes>
     </div>
   );
