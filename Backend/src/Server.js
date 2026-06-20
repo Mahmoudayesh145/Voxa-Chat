@@ -17,7 +17,10 @@ const { app, server } = require('./lib/socket.js');
 app.use(express.json());
 app.use(cookieParser());
 app.use(cors({
-    origin: process.env.CLIENT_URL,
+    origin: [
+        "http://localhost:3000",
+        process.env.CLIENT_URL
+    ],
     credentials: true
 }));
 app.use('/api/auth', authRouter);

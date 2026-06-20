@@ -68,7 +68,7 @@ const signup = async (req, res) => {
         }
     });
     try {
-        const welcomeurl = `${process.env.CLIENT_URL}/welcome` ;
+        const welcomeurl = `${process.env.CLIENT_URL}` ;
         await sendWelcomeEmail(email, username, welcomeurl) ;
     } catch (emailError) {
         console.error("Error sending welcome email:", emailError);
