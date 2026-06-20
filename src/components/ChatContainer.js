@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react';
 import useChatStore from '../stores/useChatStore';
 import useAuthStore from '../stores/useAuthStore';
-import { Send, Image as ImageIcon, User, Paperclip } from 'lucide-react';
+import { Send, User, Paperclip, X, Download, FileText, CheckCircle2 } from 'lucide-react';
 
 export default function ChatContainer() {
   const { 
