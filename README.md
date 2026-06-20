@@ -246,6 +246,6 @@ https://voxa-chat-backend-production.up.railway.app
 
 ## Author
 
-Mahmoud Salem
+Mahmoud Ayesh
 
 GitHub: https://github.com/Mahmoudayesh145
