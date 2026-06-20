@@ -1,3 +1,6 @@
+if (!global.crypto) {
+    global.crypto = require('crypto');
+}
 const express = require('express');
 const dotenv = require('dotenv');
 const cookieParser = require("cookie-parser");

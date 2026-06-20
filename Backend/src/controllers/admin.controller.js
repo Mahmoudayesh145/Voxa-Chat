@@ -10,8 +10,8 @@ const adminLogin = async (req, res) => {
             
             res.cookie("adminJwt", token, {
                 httpOnly: true,
-                sameSite: "strict",
-                secure: process.env.NODE_ENV !== "development",
+                sameSite: "none",
+                secure: true,
                 maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
             });
 
@@ -36,8 +36,8 @@ const adminLogout = async (req, res) => {
     try {
         res.clearCookie("adminJwt", {
             httpOnly: true,
-            sameSite: "strict",
-            secure: process.env.NODE_ENV !== "development",
+            sameSite: "none",
+            secure: true,
         });
         res.status(200).json({
             status: "success",

@@ -2,7 +2,7 @@ import { create } from "zustand";
 import axios from "../lib/axios";
 import { io } from "socket.io-client";
 
-const BASE_URL = process.env.REACT_APP_SERVER_URL || "http://localhost:5000";
+const BASE_URL = process.env.NODE_ENV === "development" ? "http://localhost:5000" : "https://voxa-chat-backend-production.up.railway.app";
 
 const useAuthStore = create((set, get) => ({
     User: null,

@@ -1,70 +1,251 @@
-# Getting Started with Create React App
+# Voxa Chat
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+A full-stack real-time chat application built with the MERN Stack and Socket.io. Voxa Chat enables instant messaging, file sharing, secure authentication, online presence tracking, and administrative user management.
 
-## Available Scripts
+Live Demo: https://chat-app-one-henna-95.vercel.app
 
-In the project directory, you can run:
+---
 
-### `npm start`
+## Overview
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+Voxa Chat is a real-time messaging platform that allows users to communicate instantly, share files and images, manage their profiles, and interact through a responsive web interface. The application also includes an administrative dashboard for managing users and maintaining the platform.
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+---
 
-### `npm test`
+## Features
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+### Real-Time Messaging
 
-### `npm run build`
+- Instant message delivery using Socket.io
+- Live conversation updates without page refresh
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+### File and Image Sharing
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+- Upload and send images, PDFs, Word documents, and other file types
+- Inline image previews
+- Downloadable file attachments
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+### Online Presence
 
-### `npm run eject`
+- Display currently online users in real time
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+### Authentication and Security
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+- JWT-based authentication
+- Secure httpOnly cookies
+- Password hashing using bcrypt
+- Protected API routes with Arcjet
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
+### User Profiles
 
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
+- Upload custom profile pictures using Cloudinary
+- Update username, email, and password
+- Automatically generated default avatars
 
-## Learn More
+### Administrative Dashboard
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+- View all registered users
+- Block and unblock user accounts
+- Delete users and their associated message history
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+### Email Notifications
 
-### Code Splitting
+- Automated welcome emails for newly registered users
+- Responsive HTML email templates powered by Resend
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
+### Responsive Design
 
-### Analyzing the Bundle Size
+- Optimized for desktop, tablet, and mobile devices
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
+---
 
-### Making a Progressive Web App
+## Technology Stack
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
+### Frontend
 
-### Advanced Configuration
+| Technology       | Purpose                 |
+| ---------------- | ----------------------- |
+| React 19         | User Interface          |
+| Zustand          | State Management        |
+| Axios            | HTTP Client             |
+| Socket.io Client | Real-Time Communication |
+| Tailwind CSS     | Styling                 |
+| DaisyUI          | UI Components           |
+| Framer Motion    | Animations              |
+| GSAP             | Advanced Animations     |
+| React Router v7  | Client-Side Routing     |
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
+### Backend
 
-### Deployment
+| Technology            | Purpose                    |
+| --------------------- | -------------------------- |
+| Node.js               | Runtime Environment        |
+| Express 5             | REST API                   |
+| Socket.io             | Real-Time Communication    |
+| MongoDB               | Database                   |
+| Mongoose              | ODM                        |
+| JSON Web Tokens (JWT) | Authentication             |
+| bcrypt                | Password Security          |
+| Cloudinary            | Media Storage              |
+| Arcjet                | Security and Rate Limiting |
+| Resend                | Email Service              |
+| Multer                | File Upload Handling       |
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
+### Infrastructure
 
-### `npm run build` fails to minify
+| Service       | Purpose          |
+| ------------- | ---------------- |
+| Vercel        | Frontend Hosting |
+| Railway       | Backend Hosting  |
+| MongoDB Atlas | Database Hosting |
+| Cloudinary    | File Storage     |
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+---
+
+## Project Structure
+
+```text
+Voxa-Chat/
+├── src/
+│   ├── components/
+│   ├── pages/
+│   ├── stores/
+│   └── lib/
+│
+├── Backend/
+│   └── src/
+│       ├── controllers/
+│       ├── routes/
+│       ├── models/
+│       ├── middleware/
+│       ├── lib/
+│       └── emails/
+│
+├── railway.json
+├── vercel.json
+└── README.md
+```
+
+---
+
+## API Endpoints
+
+### Authentication (`/api/auth`)
+
+| Method | Endpoint          | Description                |
+| ------ | ----------------- | -------------------------- |
+| POST   | `/signup`         | Register a new user        |
+| POST   | `/login`          | Authenticate a user        |
+| POST   | `/logout`         | Logout the current user    |
+| GET    | `/check`          | Verify the current session |
+| PATCH  | `/update-profile` | Update user information    |
+| POST   | `/upload-avatar`  | Upload a profile picture   |
+
+### Messages (`/api/messages`)
+
+| Method | Endpoint    | Description                              |
+| ------ | ----------- | ---------------------------------------- |
+| GET    | `/users`    | Retrieve available users                 |
+| GET    | `/:id`      | Get conversation history                 |
+| POST   | `/send/:id` | Send a message with optional attachments |
+
+### Administration (`/api/admin`)
+
+| Method | Endpoint      | Description                        |
+| ------ | ------------- | ---------------------------------- |
+| POST   | `/login`      | Admin login                        |
+| POST   | `/logout`     | Admin logout                       |
+| GET    | `/check-auth` | Verify admin session               |
+| GET    | `/users`      | Retrieve all users                 |
+| PATCH  | `/block/:id`  | Block or unblock a user            |
+| DELETE | `/delete/:id` | Delete a user and related messages |
+
+---
+
+## Getting Started
+
+### Prerequisites
+
+- Node.js v18 or higher
+- MongoDB Atlas account
+- Cloudinary account
+- Resend account
+- Arcjet account
+
+### Installation
+
+#### Clone the repository
+
+```bash
+git clone https://github.com/Mahmoudayesh145/Voxa-Chat.git
+cd Voxa-Chat
+```
+
+#### Install dependencies
+
+```bash
+npm install
+```
+
+#### Configure environment variables
+
+Create a `.env` file inside:
+
+```text
+Backend/src/.env
+```
+
+Add the required MongoDB, JWT, Cloudinary, Arcjet, and Resend credentials.
+
+#### Start the backend server
+
+```bash
+node Backend/src/Server.js
+```
+
+#### Start the frontend application
+
+```bash
+npm start
+```
+
+The application will be available at:
+
+```text
+http://localhost:3000
+```
+
+---
+
+## Deployment
+
+The application is deployed across separate services to support persistent WebSocket connections.
+
+| Component     | Platform      |
+| ------------- | ------------- |
+| Frontend      | Vercel        |
+| Backend       | Railway       |
+| Database      | MongoDB Atlas |
+| Media Storage | Cloudinary    |
+
+### Production URLs
+
+Frontend:
+
+```text
+https://chat-app-one-henna-95.vercel.app
+```
+
+Backend:
+
+```text
+https://voxa-chat-backend-production.up.railway.app
+```
+
+---
+
+## Author
+
+Mahmoud Salem
+
+GitHub: https://github.com/Mahmoudayesh145

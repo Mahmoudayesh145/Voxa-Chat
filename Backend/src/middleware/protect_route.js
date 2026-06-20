@@ -23,8 +23,8 @@ const protectRoute = async (req, res, next) => {
         if (user.isBlocked) {
             res.clearCookie("jwt", {
                 httpOnly: true,
-                sameSite: "strict",
-                secure: process.env.NODE_ENV !== "development",
+                sameSite: "none",
+                secure: true,
             });
             return res.status(403).json({
                 status: "failed",

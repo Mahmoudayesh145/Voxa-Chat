@@ -1,8 +1,9 @@
-const { aj } = require('../lib/arject.js');
-const {isSpoofedBot} = require("@arcjet/inspect");
+const { getArcjet } = require('../lib/arject.js');
 
 const arjectMiddleware = async (req, res, next) => {
     try {
+    const aj = await getArcjet();
+    const { isSpoofedBot } = await import("@arcjet/inspect");
     const decision = await aj.protect(req);
     console.log("Arcjet decision", decision);
 
