@@ -15,7 +15,7 @@ const messageSchema = new mongoose.Schema({
         type: String,
     },
     attachment: {
-        type: [String],
+        type: [mongoose.Schema.Types.Mixed],
         default: []
     }
 }, { timestamps: true });

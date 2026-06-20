@@ -10,18 +10,82 @@ export default function ChatContainer() {
     getMessages, 
     sendMessage, 
     isMessagesLoading,
-    isSendingMessage 
+    isSendingMessage,
+    subscribeToMessages,
+    unsubscribeFromMessages,
+    setSelectedUser
   } = useChatStore();
-  const { User: currentUser } = useAuthStore();
+  const { User: currentUser, socket, onlineUsers, IdInfo } = useAuthStore();
   const [text, setText] = useState('');
   const [attachment, setAttachment] = useState(null);
+  const [isTyping, setIsTyping] = useState(false);
+  const typingTimeoutRef = useRef(null);
   const messagesEndRef = useRef(null);
+
+  const getAttachmentMeta = (attachment) => {
+    if (!attachment) {
+      return { url: '', name: 'Attachment', mimetype: '' };
+    }
+
+    if (typeof attachment === 'string') {
+      const [rawUrl, queryString = ''] = attachment.split('?');
+      const queryParams = new URLSearchParams(queryString);
+      const queryName = queryParams.get('name');
+      const fallbackName = decodeURIComponent(rawUrl.split('/').pop() || 'Attachment');
+
+      return {
+        url: attachment,
+        name: queryName || fallbackName || 'Attachment',
+        mimetype: ''
+      };
+    }
+
+    if (typeof attachment === 'object') {
+      const url = attachment.url || attachment.secure_url || attachment.path || '';
+      const name = attachment.name || attachment.originalname || attachment.filename || decodeURIComponent((url.split('?')[0].split('/').pop() || 'Attachment'));
+
+      return {
+        url,
+        name: name || 'Attachment',
+        mimetype: attachment.mimetype || attachment.contentType || ''
+      };
+    }
+
+    return { url: String(attachment), name: 'Attachment', mimetype: '' };
+  };
 
   useEffect(() => {
     if (selectedUser?._id) {
       getMessages(selectedUser._id);
+      subscribeToMessages();
+      
+      // typing indicator listener
+      if (socket) {
+        socket.on("typing", (userId) => {
+          if (userId === selectedUser._id) setIsTyping(true);
+        });
+        socket.on("stopTyping", (userId) => {
+          if (userId === selectedUser._id) setIsTyping(false);
+        });
+      }
     }
-  }, [selectedUser?._id]);
+    
+    return () => {
+      unsubscribeFromMessages();
+      if (socket) {
+        socket.off("typing");
+        socket.off("stopTyping");
+      }
+    }
+  }, [selectedUser?._id, getMessages, subscribeToMessages, unsubscribeFromMessages, socket]);
+
+  useEffect(() => {
+    if (selectedUser?.username === "Loading...") {
+      IdInfo(selectedUser._id).then(user => {
+        if (user) setSelectedUser(user);
+      });
+    }
+  }, [selectedUser, IdInfo, setSelectedUser]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -40,11 +104,47 @@ export default function ChatContainer() {
     setAttachment(null);
   };
 
+  const handleDownload = async (e, url, filename) => {
+    e.preventDefault();
+    try {
+      const response = await fetch(url);
+      if (!response.ok) throw new Error("Network response was not ok");
+      const blob = await response.blob();
+      const blobUrl = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(blobUrl);
+    } catch (error) {
+      console.error("Download failed, opening in new tab instead", error);
+      window.open(url, '_blank');
+    }
+  };
+
   const handleFileChange = (e) => {
     if (e.target.files && e.target.files[0]) {
       setAttachment(e.target.files[0]);
     }
   };
+
+  const handleTextChange = (e) => {
+    setText(e.target.value);
+    
+    if (!socket || !selectedUser) return;
+    
+    socket.emit("typing", selectedUser._id);
+    
+    if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
+    
+    typingTimeoutRef.current = setTimeout(() => {
+      socket.emit("stopTyping", selectedUser._id);
+    }, 2000);
+  };
+
+  const isOnline = onlineUsers.includes(selectedUser?._id);
 
   if (isMessagesLoading) {
     return (
@@ -58,16 +158,19 @@ export default function ChatContainer() {
     <div className="flex-1 flex flex-col h-full bg-slate-950/50 backdrop-blur overflow-hidden">
       {/* Header */}
       <div className="flex items-center gap-3 p-4 border-b border-white/10 bg-white/5 shrink-0">
-        <div className="h-10 w-10 rounded-full bg-slate-800 overflow-hidden flex items-center justify-center shrink-0">
+        <div className="relative h-10 w-10 rounded-full bg-slate-800 overflow-hidden flex items-center justify-center shrink-0">
           {selectedUser?.avatar ? (
             <img src={selectedUser.avatar} alt={selectedUser.username} className="h-full w-full object-cover" />
           ) : (
             <User className="h-5 w-5 text-slate-400" />
           )}
+          {isOnline && (
+            <span className="absolute bottom-0 right-0 w-3 h-3 bg-green-500 border-2 border-slate-900 rounded-full z-10" />
+          )}
         </div>
         <div className="flex flex-col">
-          <span className="font-semibold text-slate-100">{selectedUser?.username || 'Unknown User'}</span>
-          <span className="text-xs text-slate-400">{selectedUser?.email}</span>
+          <span className="font-semibold text-slate-100">{selectedUser?.username !== "Loading..." ? selectedUser?.username : 'Unknown User'}</span>
+          <span className="text-xs text-slate-400">{isOnline ? 'Online' : 'Offline'}</span>
         </div>
       </div>
 
@@ -75,31 +178,29 @@ export default function ChatContainer() {
       <div className="flex-1 overflow-y-auto p-4 space-y-4 custom-scrollbar flex flex-col">
         {messages.map((msg, index) => {
           const isOwn = msg.sender?._id === currentUser?._id || msg.sender === currentUser?._id;
+          const attachments = Array.isArray(msg.attachment) ? msg.attachment : [];
           return (
             <div key={msg._id || index} className={`flex ${isOwn ? 'justify-end' : 'justify-start'}`}>
               <div className={`max-w-[75%] rounded-2xl p-3 ${
                 isOwn ? 'bg-cyan-600 text-white rounded-br-none' : 'bg-slate-800 text-slate-100 rounded-bl-none border border-white/10'
               }`}>
-                {msg.attachment && msg.attachment.length > 0 && (
+                {attachments.length > 0 && (
                   <div className="mb-2 flex flex-col gap-2">
-                    {msg.attachment.map((att, i) => {
-                      const isImg = att.match(/\.(jpeg|jpg|gif|png|webp|svg)$/i) != null;
-                      const filename = att.split('/').pop().split('?')[0]; // basic filename extraction
-                      
+                    {attachments.map((att, i) => {
+                      const { url, name, mimetype } = getAttachmentMeta(att);
+                      const cleanAttUrl = url.split('?')[0];
+                      const isImg = (mimetype || '').startsWith('image/') || cleanAttUrl.match(/\.(jpeg|jpg|gif|png|webp|svg)$/i) != null || cleanAttUrl.includes('/image/upload/');
+                      const filename = name || cleanAttUrl.split('/').pop() || 'Attachment';
+
                       if (isImg) {
-                        return <img key={i} src={att} alt="Attachment" className="rounded-xl max-h-48 object-cover" />;
+                        return <img key={i} src={cleanAttUrl} alt={filename} className="rounded-xl max-h-48 object-cover" />;
                       } else {
-                        let downloadUrl = att;
-                        if (att.includes('/upload/')) {
-                          downloadUrl = att.replace('/upload/', '/upload/fl_attachment/');
-                        }
-                        
                         return (
                           <a 
                             key={i} 
-                            href={downloadUrl} 
-                            download 
-                            target="_blank" 
+                            href={cleanAttUrl} 
+                            onClick={(e) => handleDownload(e, cleanAttUrl, filename)}
+                            download={filename}
                             rel="noopener noreferrer" 
                             className={`flex items-center gap-2 p-2 rounded-lg transition-colors border ${
                               isOwn ? 'bg-cyan-700/50 border-cyan-500/30 text-white hover:bg-cyan-700' 
@@ -126,6 +227,17 @@ export default function ChatContainer() {
           <div className="flex-1 flex items-center justify-center text-slate-500 text-sm">
             Say hi to start the conversation!
           </div>
+        )}
+        {isTyping && (
+            <div className="flex justify-start">
+              <div className="max-w-[75%] rounded-2xl p-3 bg-slate-800 text-slate-100 rounded-bl-none border border-white/10">
+                <div className="flex gap-1.5 px-2 py-1">
+                  <div className="w-1.5 h-1.5 bg-slate-400 rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
+                  <div className="w-1.5 h-1.5 bg-slate-400 rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
+                  <div className="w-1.5 h-1.5 bg-slate-400 rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
+                </div>
+              </div>
+            </div>
         )}
         <div ref={messagesEndRef} />
       </div>
@@ -156,7 +268,7 @@ export default function ChatContainer() {
           <input
             type="text"
             value={text}
-            onChange={(e) => setText(e.target.value)}
+            onChange={handleTextChange}
             placeholder="Type a message..."
             className="flex-1 bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 transition-all"
           />

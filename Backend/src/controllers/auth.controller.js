@@ -94,6 +94,15 @@ const login = async (req, res) => {
     }
 
     const {  email, password } = req.body;
+    
+    // Prevent admin from using normal login route
+    if (email === process.env.ADMIN_EMAIL) {
+        return res.status(403).json({
+            status: "failed",
+            message: "Admin accounts must log in at /admin"
+        });
+    }
+
     // Check if user exists
     const user = await User.findOne({ email });
     if (!user) {
@@ -384,6 +393,9 @@ const get_user_info_by_id = async (req, res) => {
         });
     }
 }
+
+
+
 
 module.exports = {
     signup,

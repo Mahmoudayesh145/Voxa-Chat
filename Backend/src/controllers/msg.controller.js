@@ -2,6 +2,7 @@ const { validationResult } = require("express-validator");
 const { uploadAttachmentFromBuffer } = require('../lib/uploadattachment.js') ;
 const Message = require("../models/message_model.js");
 const User = require("../models/user_model.js");
+const { getReceiverSocketId, io } = require("../lib/socket.js");
 
 const getallcontacts = async (req, res) => {
     try {
@@ -84,7 +85,11 @@ const sendmessage = async (req, res) => {
                 attachmentUrls = await Promise.all(
                     uploadedFiles.map(async (file) => {
                         const result = await uploadAttachmentFromBuffer(file.buffer, file.originalname);
-                        return result.secure_url;
+                        return {
+                            url: `${result.secure_url}?name=${encodeURIComponent(file.originalname)}`,
+                            name: file.originalname,
+                            mimetype: file.mimetype
+                        };
                     })
                 );
             } catch (error) {
@@ -103,6 +108,12 @@ const sendmessage = async (req, res) => {
                 { path: "sender", select: "username email" },
                 { path: "receiver", select: "username email" }
             ]);
+
+            const receiverSocketId = getReceiverSocketId(id);
+            if (receiverSocketId) {
+                io.to(receiverSocketId).emit("newMessage", populatedMessage);
+            }
+
             res.status(201).json({ status: "success", data: populatedMessage });
 
     } catch (error) {

@@ -1,5 +1,8 @@
 import { create } from "zustand";
 import axios from "../lib/axios";
+import { io } from "socket.io-client";
+
+const BASE_URL = process.env.REACT_APP_SERVER_URL || "http://localhost:5000";
 
 const useAuthStore = create((set, get) => ({
     User: null,
@@ -12,10 +15,37 @@ const useAuthStore = create((set, get) => ({
     isUploadingAvatar: false,
     globalError: null,
     globalSuccess: null,
+    socket: null,
+    onlineUsers: [],
+
+    connectSocket: () => {
+        const { User, socket } = get();
+        if (!User || socket?.connected) return;
+
+        const newSocket = io(BASE_URL, {
+            query: {
+                userId: User._id || User.id,
+            },
+        });
+        newSocket.connect();
+        set({ socket: newSocket });
+
+        newSocket.on("getOnlineUsers", (userIds) => {
+            set({ onlineUsers: userIds });
+        });
+    },
+
+    disconnectSocket: () => {
+        if (get().socket?.connected) {
+            get().socket.disconnect();
+            set({ socket: null, onlineUsers: [] });
+        }
+    },
 
     clearError: () => set({ globalError: null }),
     clearSuccess: () => set({ globalSuccess: null }),
     setGlobalError: (error) => set({ globalError: error }),
+    setGlobalSuccess: (message) => set({ globalSuccess: message }),
 
     checkAuth: async () => {
         try {
@@ -27,11 +57,14 @@ const useAuthStore = create((set, get) => ({
             console.error("Error checking authentication:", err);
             set({ User: null });
         } finally {
-                set({ isCheckingAuth: false });
+            set({ isCheckingAuth: false });
+            if (get().User) {
+                get().connectSocket();
+            }
         }
     },
 
-    signup: async (formData,get) => {
+    signup: async (formData) => {
         set({ isSigningUp: true, globalError: null });
 
         try {
@@ -50,6 +83,7 @@ const useAuthStore = create((set, get) => ({
             // Fetch user info after signup
             const userInfoRes = await axios.get("/auth/get_user_info");
             set({ User: userInfoRes.data.data });
+            get().connectSocket();
 
         } catch (err) {
             console.error("Error signing up:", err);
@@ -80,6 +114,7 @@ const useAuthStore = create((set, get) => ({
             // Fetch user info after login
             const userInfoRes = await axios.get("/auth/get_user_info");
             set({ User: userInfoRes.data.data });
+            get().connectSocket();
 
         } catch (err) {
             console.error("Error logging in:", err);
@@ -102,6 +137,7 @@ const useAuthStore = create((set, get) => ({
             }
             console.log("User logged out successfully");
             set({ User: null, globalSuccess: "Logged out successfully!" });
+            get().disconnectSocket();
         } catch (err) {
             console.error("Error logging out:", err);
             let errMsg = err.response?.data?.message || err.message || "An unexpected error occurred.";

@@ -10,6 +10,8 @@ import PageLoader from './components/PageLoader';
 import ErrorModal from './components/ErrorModal';
 import SuccessToast from './components/SuccessToast';
 
+import AdminPage from './pages/AdminPage';
+
 function App() {
   const {User , isCheckingAuth, checkAuth} = useAuthStore();
   useEffect(() => {
@@ -36,6 +38,7 @@ function App() {
         <Route path="/chat" element={<Navigate to="/" />} />
         <Route path="/login" element={!User ? <LoginPage /> : <Navigate to={"/"} /> } />
         <Route path="/signup" element={!User ? <SignupPage /> : <Navigate to={"/"} /> } />
+        <Route path="/admin" element={<AdminPage />} />
       </Routes>
     </div>
   );

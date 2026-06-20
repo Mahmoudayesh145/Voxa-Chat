@@ -1,11 +1,10 @@
-
 import useAuthStore from '../stores/useAuthStore';
 import useChatStore from '../stores/useChatStore';
-import { LogOut, User } from 'lucide-react';
+import { LogOut, User, Volume2, VolumeOff } from 'lucide-react';
 
 export default function ProfileHeader() {
   const { User: currentUser, logout, isLoggingOut } = useAuthStore();
-  const { openProfile } = useChatStore();
+  const { openProfile , isSoundEnabled , toggleSound } = useChatStore();
 
   if (!currentUser) return null;
 
@@ -28,6 +27,18 @@ export default function ProfileHeader() {
           <span className="truncate font-semibold text-slate-100">{currentUser.username}</span>
           <span className="truncate text-xs text-slate-400">{currentUser.email}</span>
         </div>
+      </button>
+
+      <button 
+        onClick={toggleSound} 
+        className="p-2 text-slate-400 hover:text-cyan-400 hover:bg-white/5 rounded-full transition-colors shrink-0"
+        title="Toggle Sound"
+      >
+        {isSoundEnabled ? (
+          <Volume2 className="h-5 w-5" />
+        ) : (
+          <VolumeOff className="h-5 w-5" />
+        )}
       </button>
       <button 
         onClick={logout} 

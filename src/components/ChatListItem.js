@@ -2,9 +2,30 @@ import React, { memo, useEffect, useState } from 'react';
 import { User } from 'lucide-react';
 import useAuthStore from '../stores/useAuthStore';
 
+const getAttachmentLabel = (attachment) => {
+  if (!attachment) return 'Attachment...';
+
+  if (typeof attachment === 'string') {
+    try {
+      const [rawUrl, queryString = ''] = attachment.split('?');
+      const name = new URLSearchParams(queryString).get('name');
+      return name || decodeURIComponent(rawUrl.split('/').pop() || 'Attachment...');
+    } catch (error) {
+      return decodeURIComponent(attachment.split('/').pop() || 'Attachment...');
+    }
+  }
+
+  if (typeof attachment === 'object') {
+    return attachment.name || attachment.originalname || decodeURIComponent((attachment.url || attachment.secure_url || '').split('?')[0].split('/').pop() || 'Attachment...');
+  }
+
+  return 'Attachment...';
+};
+
 function ChatListItem({ item, isChat, isSelected, onSelect }) {
   const [userInfo, setUserInfo] = useState(null);
   const getUserInfoById = useAuthStore((state) => state.IdInfo);
+  const onlineUsers = useAuthStore((state) => state.onlineUsers);
 
   useEffect(() => {
     let isActive = true;
@@ -44,11 +65,14 @@ function ChatListItem({ item, isChat, isSelected, onSelect }) {
           : 'hover:bg-white/5 border border-transparent'
       }`}
     >
-      <div className="h-12 w-12 rounded-full bg-slate-800 overflow-hidden shrink-0 border border-white/10 flex items-center justify-center">
+      <div className="relative h-12 w-12 rounded-full bg-slate-800 overflow-hidden shrink-0 border border-white/10 flex items-center justify-center">
         {userObj.avatar ? (
           <img src={userObj.avatar} alt="avatar" className="h-full w-full object-cover" />
         ) : (
           <User className="h-6 w-6 text-slate-400" />
+        )}
+        {onlineUsers.includes(userObj._id) && (
+          <span className="absolute bottom-0 right-0 w-3.5 h-3.5 bg-green-500 border-2 border-slate-900 rounded-full z-10" />
         )}
       </div>
       
@@ -58,7 +82,7 @@ function ChatListItem({ item, isChat, isSelected, onSelect }) {
         </div>
         {isChat && item.lastMessage && (
           <div className="text-xs text-slate-400 truncate mt-0.5">
-            {item.lastMessage.content || 'Attachment...'}
+            {item.lastMessage.content || getAttachmentLabel(item.lastMessage.attachment?.[0])}
           </div>
         )}
         {!isChat && (

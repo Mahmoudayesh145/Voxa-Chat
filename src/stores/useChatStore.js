@@ -1,5 +1,7 @@
 import {create} from 'zustand';
 import axios from '../lib/axios';
+import useAuthStore from './useAuthStore';
+import notificationSound from '../assets/sound.mpeg';
 
 const useChatStore = create((set, get) => ({
 
@@ -84,6 +86,11 @@ const useChatStore = create((set, get) => ({
             const newMsg = res.data.data;
             set({ messages: [...get().messages, newMsg] });
 
+            if (get().isSoundEnabled) {
+                const audio = new Audio(notificationSound);
+                audio.play().catch(e => console.error("Audio playback failed:", e));
+            }
+
             // Instantly update the sidebar's last message
             const currentChats = get().allChats;
             const chatIndex = currentChats.findIndex(c => c._id === userId);
@@ -111,6 +118,48 @@ const useChatStore = create((set, get) => ({
         } finally {
             set({ isSendingMessage: false });
         }
+    },
+
+    subscribeToMessages: () => {
+        const socket = useAuthStore.getState().socket;
+        if (!socket) return;
+
+        socket.on("newMessage", (newMessage) => {
+            const selectedUser = get().selectedUser;
+            // Only add message to view if it belongs to current active chat
+            if (selectedUser && (newMessage.sender._id === selectedUser._id || newMessage.sender === selectedUser._id)) {
+                set({ messages: [...get().messages, newMessage] });
+            }
+
+            if (get().isSoundEnabled) {
+                const audio = new Audio(notificationSound);
+                audio.play().catch(e => console.error("Audio playback failed:", e));
+            }
+
+            // Also update the sidebar
+            const currentChats = get().allChats;
+            const chatUserId = newMessage.sender._id || newMessage.sender;
+            const chatIndex = currentChats.findIndex(c => c._id === chatUserId);
+            
+            if (chatIndex !== -1) {
+                const updatedChats = [...currentChats];
+                updatedChats[chatIndex] = {
+                    ...updatedChats[chatIndex],
+                    lastMessage: newMessage
+                };
+                const chat = updatedChats.splice(chatIndex, 1)[0];
+                updatedChats.unshift(chat);
+                set({ allChats: updatedChats });
+            } else {
+                get().getMyChatPartners();
+            }
+        });
+    },
+
+    unsubscribeFromMessages: () => {
+        const socket = useAuthStore.getState().socket;
+        if (!socket) return;
+        socket.off("newMessage");
     }
 
 }));

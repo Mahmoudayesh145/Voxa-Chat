@@ -5,4 +5,16 @@ const axiosInstance = axios.create({
     withCredentials: true
 });
 
+axiosInstance.interceptors.response.use(
+    (response) => response,
+    (error) => {
+        if (error.response?.status === 403 && error.response?.data?.action === "BLOCKED") {
+            const useAuthStore = require("../stores/useAuthStore").default;
+            useAuthStore.getState().setGlobalError(error.response.data.message);
+            useAuthStore.setState({ User: null });
+        }
+        return Promise.reject(error);
+    }
+);
+
 export default axiosInstance;

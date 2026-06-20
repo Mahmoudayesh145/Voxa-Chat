@@ -20,6 +20,18 @@ const protectRoute = async (req, res, next) => {
                 message: "User not found"
             });
         }
+        if (user.isBlocked) {
+            res.clearCookie("jwt", {
+                httpOnly: true,
+                sameSite: "strict",
+                secure: process.env.NODE_ENV !== "development",
+            });
+            return res.status(403).json({
+                status: "failed",
+                action: "BLOCKED",
+                message: "You are blocked or unauthorized"
+            });
+        }
         req.user = user;
         next();
     } catch (error) {

@@ -17,6 +17,10 @@ const userSchema = new mongoose.Schema({
     avatar: {
         type: String,
         default: process.env.DEFAULT_AVATAR_URL
+    },
+    isBlocked: {
+        type: Boolean,
+        default: false
     }
 }, { timestamps: true }) ;
 
